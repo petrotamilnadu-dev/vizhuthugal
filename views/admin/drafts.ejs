@@ -17,7 +17,7 @@
     </div>
 
     <% if (published) { %>
-      <div class="alert alert-success">வெளியிடப்பட்டது: <a href="/news/<%= published.slug %>" target="_blank"><strong><%= published.title %></strong></a></div>
+      <div class="alert alert-success">வெளியிடப்பட்டது: <a href="/news/<%= published.slug %>" target="_blank"><strong><%= published.title %></strong></a> <%- include('../partials/fb-status', { a: published }) %></div>
     <% } %>
     <% if (!configured) { %>
       <div class="alert alert-error">Mail இணைப்பு இன்னும் அமைக்கப்படவில்லை. Render-ல் NEWSMAIL_USER, NEWSMAIL_APP_PASSWORD, NEWSMAIL_CODE சேர்க்கவும்.</div>
@@ -50,6 +50,7 @@
               onsubmit="this.querySelector('.btn-primary').disabled = true">
           <% if (d.image) { %><img src="<%= d.image %>" alt="" class="draft-thumb"><% } %>
           <label>படம் (விருப்பம்): <input type="file" name="image" accept="image/*"></label>
+          <% if (FB_CONNECTED) { %><label><input type="checkbox" name="fb_share" checked> Facebook-ல் போடு</label><% } %>
           <button type="submit" class="btn btn-primary">வெளியிடு</button>
           <a href="/admin/articles/<%= d.id %>/edit" class="btn btn-secondary">திருத்த</a>
         </form>

@@ -97,7 +97,8 @@ if (!articleCols.includes('youtube_video_id')) {
 
 // Drafts that arrive by email (see newsmail.js). mail_draft = 1 means "came by
 // mail and not published yet"; it turns 0 on the first publish.
-for (const [name, type] of [['mail_draft', 'INTEGER DEFAULT 0'], ['source_name', 'TEXT'], ['source_url', 'TEXT'], ['check_note', 'TEXT']]) {
+for (const [name, type] of [['mail_draft', 'INTEGER DEFAULT 0'], ['source_name', 'TEXT'], ['source_url', 'TEXT'], ['check_note', 'TEXT'],
+  ['fb_status', 'TEXT'], ['fb_post_id', 'TEXT'], ['fb_error', 'TEXT']]) {
   if (!articleCols.includes(name)) {
     db.exec(`ALTER TABLE articles ADD COLUMN ${name} ${type}`);
     console.log(`[setup] Added missing "${name}" column to articles table.`);

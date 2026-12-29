@@ -10,6 +10,7 @@ const { getSetting, setSetting } = require('./settings');
 const { getLatestVideos: getInstagramVideos } = require('./instagram');
 const { getLatestVideos: getYoutubeVideos, getVideoInfo, getLiveVideo, extractVideoId: extractYoutubeId } = require('./youtube');
 const newsmail = require('./newsmail');
+const facebook = require('./facebook');
 const { watermarkImage, ensureShareableJpeg, shareableImagePath } = require('./watermark');
 
 const app = express();
@@ -43,6 +44,7 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!(req.session && req.session.adminId);
   if (res.locals.isAdmin) {
     res.locals.PENDING_COMMENTS_COUNT = db.prepare('SELECT COUNT(*) AS c FROM comments WHERE approved = 0').get().c;
+    res.locals.FB_CONNECTED = facebook.isConnected();
     res.locals.MAIL_DRAFTS_COUNT = db.prepare('SELECT COUNT(*) AS c FROM articles WHERE mail_draft = 1').get().c;
   }
   res.locals.SOCIAL_INSTAGRAM = getSetting('social_instagram_url', '');
@@ -272,6 +274,8 @@ app.get('/rates', (req, res) => {
   });
 });
 
+app.get('/privacy', (req, res) => res.render('privacy'));
+
 app.get('/search', (req, res) => {
   const q = (req.query.q || '').trim();
   let articles = [];
@@ -423,7 +427,7 @@ app.get('/admin/drafts', requireAdmin, (req, res) => {
     WHERE a.mail_draft = 1 ORDER BY a.created_at DESC, a.id ASC
   `).all();
   const published = req.query.published
-    ? db.prepare('SELECT title, slug FROM articles WHERE id = ? AND published = 1').get(req.query.published)
+    ? db.prepare('SELECT * FROM articles WHERE id = ? AND published = 1').get(req.query.published)
     : null;
   res.render('admin/drafts', { drafts, published, configured: newsmail.isConfigured(), last: newsmail.lastCheck() });
 });
@@ -449,7 +453,68 @@ app.post('/admin/drafts/:id/publish', requireAdmin, upload.single('image'), asyn
       if (draft.image) fs.unlink(path.join(UPLOADS_DIR, path.basename(draft.image)), () => {});
     }
     markMailDraftPublished(draft.id);
+    if (req.body.fb_share) await facebook.shareArticle(draft.id);
     res.redirect(`/admin/drafts?published=${draft.id}`);
+  } catch (e) { next(e); }
+});
+
+// ---- Facebook Page ----
+function renderFacebook(req, res, extra = {}) {
+  res.render('admin/facebook', {
+    page: facebook.connection(), choices: (req.session.fbPages || []).map(p => ({ id: p.id, name: p.name })),
+    message: null, error: null, ...extra
+  });
+}
+
+app.get('/admin/facebook', requireAdmin, (req, res) => renderFacebook(req, res));
+
+app.post('/admin/facebook/connect', requireAdmin, async (req, res, next) => {
+  const appId = (req.body.app_id || '').trim();
+  const appSecret = (req.body.app_secret || '').trim();
+  const userToken = (req.body.user_token || '').trim();
+  delete req.session.fbPages;
+  if (!appId || !appSecret || !userToken) return renderFacebook(req, res, { error: 'மூன்றையும் நிரப்பவும்' });
+  try {
+    const pages = await facebook.fetchPages({ appId, appSecret, userToken });
+    if (pages.length > 1) {
+      req.session.fbPages = pages; // kept on the server until one is chosen
+      return renderFacebook(req, res);
+    }
+    facebook.savePage(pages[0]);
+    renderFacebook(req, res, { message: 'Facebook Page இணைக்கப்பட்டது' });
+  } catch (e) {
+    if (!(e instanceof facebook.FacebookError)) return next(e);
+    renderFacebook(req, res, { error: e.message });
+  }
+});
+
+app.post('/admin/facebook/choose', requireAdmin, (req, res) => {
+  const page = (req.session.fbPages || []).find(p => p.id === req.body.page_id);
+  if (!page) return renderFacebook(req, res, { error: 'மீண்டும் இணைக்கவும்' });
+  facebook.savePage(page);
+  delete req.session.fbPages;
+  renderFacebook(req, res, { message: 'Facebook Page இணைக்கப்பட்டது' });
+});
+
+app.post('/admin/facebook/test', requireAdmin, async (req, res, next) => {
+  try {
+    const r = await facebook.testConnection();
+    renderFacebook(req, res, { message: `இணைப்பு சரியாக உள்ளது: ${r.name}` });
+  } catch (e) {
+    if (!(e instanceof facebook.FacebookError)) return next(e);
+    renderFacebook(req, res, { error: e.message });
+  }
+});
+
+app.post('/admin/facebook/disconnect', requireAdmin, (req, res) => {
+  facebook.disconnect();
+  renderFacebook(req, res, { message: 'இணைப்பு நீக்கப்பட்டது' });
+});
+
+app.post('/admin/articles/:id/facebook', requireAdmin, async (req, res, next) => {
+  try {
+    await facebook.shareArticle(req.params.id);
+    res.redirect('/admin');
   } catch (e) { next(e); }
 });
 
@@ -493,6 +558,7 @@ app.post('/admin/articles/new', requireAdmin, articleUpload, async (req, res) =>
   // shared links always get a working thumbnail, whatever format was uploaded.
   if (imageFile) await ensureShareableJpeg(path.join(UPLOADS_DIR, imageFile.filename));
 
+  if (published && req.body.fb_share) await facebook.shareArticle(result.lastInsertRowid);
   res.redirect('/admin');
 });
 
@@ -554,6 +620,7 @@ app.post('/admin/articles/:id/edit', requireAdmin, articleUpload, async (req, re
   // shared links always get a working thumbnail, whatever format was uploaded.
   if (imageFile) await ensureShareableJpeg(path.join(UPLOADS_DIR, imageFile.filename));
 
+  if (published && req.body.fb_share) await facebook.shareArticle(existing.id);
   res.redirect('/admin');
 });
 

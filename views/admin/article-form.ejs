@@ -64,6 +64,9 @@
       <div class="checkbox-row">
         <label><input type="checkbox" name="published" <%= !article || article.published ? 'checked' : '' %>> வெளியிடப்பட்டது</label>
         <label><input type="checkbox" name="pinned" <%= article && article.pinned ? 'checked' : '' %>> &#128204; Pin செய் (எப்போதும் மேலே நிலையா இருக்கும்)</label>
+        <% if (FB_CONNECTED && !(article && article.fb_post_id)) { %>
+          <label><input type="checkbox" name="fb_share" <%= !article || !article.published ? 'checked' : '' %>> Facebook-ல் போடு</label>
+        <% } %>
       </div>
       <p class="hint">Pin செய்யாத செய்திகளுக்கு இடையே Homepage-ல் எந்த இடத்தில்
         வரணும் என்பதை <a href="/admin/homepage-order">முகப்பு வரிசை</a>

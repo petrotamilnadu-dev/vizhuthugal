@@ -534,7 +534,9 @@ img { max-width: 100%; display: block; }
   .hero-side { flex-direction: column; }
   .hero-main-content h1 { font-size: 1.4rem; }
   .hero-main { min-height: 260px; }
-  .admin-nav { display: none; }
+  .admin-header-inner { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px; }
+  .admin-nav { max-width: 100%; padding-bottom: 6px; }
+  .admin-main { overflow-x: auto; }
   .video-modal-close { top: -40px; right: 0; width: 32px; height: 32px; font-size: 1.2rem; }
   .live-banner { flex-direction: column; }
   .live-banner-thumb { width: 100%; }
@@ -560,3 +562,9 @@ img { max-width: 100%; display: block; }
 .draft-actions .btn-secondary { margin-left: 0; }
 .draft-actions .btn:disabled { opacity: .6; }
 .draft-thumb { height: 56px; border-radius: 8px; }
+
+/* ===== Facebook (admin) ===== */
+.badge-fb { background: #e3edfb; color: #1a56a8; }
+.fb-problem { font-size: .8rem; color: var(--danger); margin-top: 6px; max-width: 320px; line-height: 1.5; }
+.fb-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.fb-row .btn-secondary { margin-left: 0; }

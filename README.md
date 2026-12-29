@@ -397,3 +397,16 @@ Render → Environment-la set panna vendiyadhu:
 
 Sender-um code-um rendum match aana mail mattum dhaan edukkum. Mailbox-a
 read-only-a open pannum; edhaiyum delete/maathaadhu.
+
+## Facebook Auto Post
+
+Admin → **Facebook** page-la unga Page-a oru thadava connect pannunga (App ID,
+App Secret, Graph API Explorer token). Appuram news publish pannumbodhu
+**"Facebook-ல் போடு"** tick irundha, title + summary + link Page-la post aagum.
+
+- Oru news oru thadava dhaan post aagum. Edit pannina thirumba pogaadhu.
+- Facebook error vandhaalum news site-la publish aagum; Dashboard-la
+  "மீண்டும் முயற்சி" varum.
+- Site-la news delete pannina Facebook post delete aagaadhu.
+- Page token database-la (Render disk) save aagum. App Secret save aagaadhu.
+- Meta app-ku Privacy Policy URL: https://vizhuthugal.live/privacy

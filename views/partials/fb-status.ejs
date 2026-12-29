@@ -1,0 +1,12 @@
+<% if (a.fb_status === 'posted') { %>
+  <a href="https://www.facebook.com/<%= a.fb_post_id %>" target="_blank" rel="noopener" class="badge badge-fb">Facebook &#10003;</a>
+<% } else if (a.fb_status === 'sending') { %>
+  <span class="badge badge-draft">Facebook: அனுப்பப்படுகிறது</span>
+<% } else if (a.fb_status === 'failed' || a.fb_status === 'unknown') { %>
+  <div class="fb-problem">
+    <span><%= a.fb_status === 'unknown' ? 'Facebook-ல் post ஆனதா என்று உறுதியில்லை. முதலில் Page-ஐ பார்க்கவும்.' : 'Facebook-ல் post ஆகவில்லை.' %> <%= a.fb_error %></span>
+    <form method="post" action="/admin/articles/<%= a.id %>/facebook"<% if (a.fb_status === 'unknown') { %> onsubmit="return confirm('Facebook Page-ல் இந்த post இல்லை என்று பார்த்துவிட்டீர்களா? இருந்தால் இரண்டு முறை வரும்.')"<% } %>>
+      <button type="submit" class="link-danger"><u>மீண்டும் முயற்சி</u></button>
+    </form>
+  </div>
+<% } %>
