@@ -95,6 +95,19 @@ if (!articleCols.includes('youtube_video_id')) {
   console.log('[setup] Added missing "youtube_video_id" column to articles table.');
 }
 
+// Drafts that arrive by email (see newsmail.js). mail_draft = 1 means "came by
+// mail and not published yet"; it turns 0 on the first publish.
+for (const [name, type] of [['mail_draft', 'INTEGER DEFAULT 0'], ['source_name', 'TEXT'], ['source_url', 'TEXT'], ['check_note', 'TEXT']]) {
+  if (!articleCols.includes(name)) {
+    db.exec(`ALTER TABLE articles ADD COLUMN ${name} ${type}`);
+    console.log(`[setup] Added missing "${name}" column to articles table.`);
+  }
+}
+db.exec(`CREATE TABLE IF NOT EXISTS news_mail_imports (
+  message_id TEXT PRIMARY KEY,
+  created_at TEXT DEFAULT (datetime('now'))
+)`);
+
 // Backfill position for any existing articles that don't have one yet, so
 // homepage ordering is always well-defined (newest = lowest position = top).
 const unpositioned = db.prepare('SELECT id FROM articles WHERE position IS NULL ORDER BY created_at DESC').all();

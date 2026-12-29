@@ -377,3 +377,23 @@ data/                - SQLite DB + uploaded images (local dev; on Render
 - WhatsApp/Facebook share buttons article page-la
 - Cloud image storage (Cloudinary free tier) — persistent disk-a
   vida even more reliable, especially multiple server instances vekkanumna
+
+## Mail Drafts — One-click Publish
+
+Daily varra "விழுதுகள் செய்தி" mail-la irukkura ovvoru news-um Admin →
+**வரைவுகள்** page-la draft-a vandhu nikkum (10 nimishathukku oru thadava
+mail check aagum; "இப்போதே mail பார்" button-um irukku). Padichu, photo
+venumna serthu, **வெளியிடு** click pannina dhaan site-la varum. Edhuvum
+thaana publish aagaadhu.
+
+Render → Environment-la set panna vendiyadhu:
+
+| Key | Value |
+|---|---|
+| `NEWSMAIL_USER` | news mail varra Gmail ID |
+| `NEWSMAIL_APP_PASSWORD` | andha Gmail-oda App Password (normal password illa) |
+| `NEWSMAIL_CODE` | mail-la varra secret குறியீடு |
+| `NEWSMAIL_FROM` | mail anuppura ID, `NEWSMAIL_USER`-la irundhu vera-na mattum |
+
+Sender-um code-um rendum match aana mail mattum dhaan edukkum. Mailbox-a
+read-only-a open pannum; edhaiyum delete/maathaadhu.

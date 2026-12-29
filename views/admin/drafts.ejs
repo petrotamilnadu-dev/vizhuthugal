@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <%- include('../partials/head', { pageTitle: 'வரைவுகள்' }) %>
+</head>
+<body class="admin-body">
+  <%- include('../partials/admin-nav', { active: 'drafts' }) %>
+
+  <main class="container admin-main">
+    <div class="admin-header-row">
+      <h1>வரைவுகள் (<%= drafts.length %>)</h1>
+      <% if (configured) { %>
+        <form method="post" action="/admin/drafts/check">
+          <button type="submit" class="btn btn-primary">&#8635; இப்போதே mail பார்</button>
+        </form>
+      <% } %>
+    </div>
+
+    <% if (published) { %>
+      <div class="alert alert-success">வெளியிடப்பட்டது: <a href="/news/<%= published.slug %>" target="_blank"><strong><%= published.title %></strong></a></div>
+    <% } %>
+    <% if (!configured) { %>
+      <div class="alert alert-error">Mail இணைப்பு இன்னும் அமைக்கப்படவில்லை. Render-ல் NEWSMAIL_USER, NEWSMAIL_APP_PASSWORD, NEWSMAIL_CODE சேர்க்கவும்.</div>
+    <% } else if (last) { %>
+      <div class="alert <%= last.ok ? 'alert-success' : 'alert-error' %>">
+        கடைசியாக mail பார்த்தது: <%= new Date(last.at).toLocaleString('ta-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %> — <%= last.message %>
+      </div>
+    <% } %>
+
+    <% if (!drafts.length) { %>
+      <div class="empty-state"><p>வெளியிட வேண்டிய வரைவுகள் இல்லை.</p></div>
+    <% } %>
+
+    <% drafts.forEach(function(d) { %>
+      <article class="draft-card">
+        <div class="draft-meta">
+          <span class="badge badge-draft"><%= d.category_name || 'பிரிவு இல்லை' %></span>
+          <time><%= new Date(d.created_at.replace(' ', 'T') + 'Z').toLocaleString('ta-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></time>
+        </div>
+        <h2><%= d.title %></h2>
+        <% if (d.summary) { %><p class="draft-summary"><%= d.summary %></p><% } %>
+        <% if (d.check_note) { %><div class="alert alert-error"><strong>சரிபார்க்கவும்:</strong> <%= d.check_note %></div><% } %>
+        <div class="draft-body"><% d.content.split(/\n{2,}/).forEach(function(p) { %><p><%= p %></p><% }); %></div>
+        <% if (d.source_name || d.source_url) { %>
+          <p class="hint">ஆதாரம்: <%= d.source_name %>
+            <% if (d.source_url) { %><a href="<%= d.source_url %>" target="_blank" rel="noopener noreferrer"><u>மூலச் செய்தியைப் பார்க்க</u></a><% } %></p>
+        <% } %>
+
+        <form method="post" enctype="multipart/form-data" action="/admin/drafts/<%= d.id %>/publish" class="draft-actions"
+              onsubmit="this.querySelector('.btn-primary').disabled = true">
+          <% if (d.image) { %><img src="<%= d.image %>" alt="" class="draft-thumb"><% } %>
+          <label>படம் (விருப்பம்): <input type="file" name="image" accept="image/*"></label>
+          <button type="submit" class="btn btn-primary">வெளியிடு</button>
+          <a href="/admin/articles/<%= d.id %>/edit" class="btn btn-secondary">திருத்த</a>
+        </form>
+        <form method="post" action="/admin/articles/<%= d.id %>/delete?back=drafts" onsubmit="return confirm('இந்த வரைவை நீக்கவா?')">
+          <button type="submit" class="link-danger">நீக்க</button>
+        </form>
+      </article>
+    <% }); %>
+  </main>
+</body>
+</html>

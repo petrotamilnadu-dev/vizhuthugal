@@ -6,6 +6,7 @@
     </a>
     <nav class="admin-nav">
       <a href="/admin" class="<%= active === 'articles' ? 'active' : '' %>">செய்திகள்</a>
+      <a href="/admin/drafts" class="<%= active === 'drafts' ? 'active' : '' %>">வரைவுகள்<% if (typeof MAIL_DRAFTS_COUNT !== 'undefined' && MAIL_DRAFTS_COUNT > 0) { %> <span class="nav-badge"><%= MAIL_DRAFTS_COUNT %></span><% } %></a>
       <a href="/admin/homepage-order" class="<%= active === 'order' ? 'active' : '' %>">முகப்பு வரிசை</a>
       <a href="/admin/banners" class="<%= active === 'banners' ? 'active' : '' %>">Banner Ads</a>
       <a href="/admin/rates" class="<%= active === 'rates' ? 'active' : '' %>">Rates</a>

@@ -547,3 +547,16 @@ img { max-width: 100%; display: block; }
   .header-rate-title br { display: none; }
   .header-rate-title { padding-right: 12px; }
 }
+
+/* ===== Mail drafts (admin) ===== */
+.draft-card { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 820px; }
+.draft-card h2 { margin: 10px 0 8px; font-size: 1.25rem; line-height: 1.5; }
+.draft-meta { display: flex; gap: 10px; align-items: center; font-size: .8rem; color: var(--ink-soft); }
+.draft-summary { white-space: pre-line; font-weight: 600; margin: 0 0 14px; }
+.draft-body { font-family: var(--font-tamil); line-height: 1.8; }
+.draft-body p { margin: 0 0 12px; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .88rem; }
+.draft-actions input[type=file] { max-width: 100%; }
+.draft-actions .btn-secondary { margin-left: 0; }
+.draft-actions .btn:disabled { opacity: .6; }
+.draft-thumb { height: 56px; border-radius: 8px; }

@@ -9,6 +9,7 @@ const { db, UPLOADS_DIR, nextTopPosition } = require('./db');
 const { getSetting, setSetting } = require('./settings');
 const { getLatestVideos: getInstagramVideos } = require('./instagram');
 const { getLatestVideos: getYoutubeVideos, getVideoInfo, getLiveVideo, extractVideoId: extractYoutubeId } = require('./youtube');
+const newsmail = require('./newsmail');
 const { watermarkImage, ensureShareableJpeg, shareableImagePath } = require('./watermark');
 
 const app = express();
@@ -42,6 +43,7 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!(req.session && req.session.adminId);
   if (res.locals.isAdmin) {
     res.locals.PENDING_COMMENTS_COUNT = db.prepare('SELECT COUNT(*) AS c FROM comments WHERE approved = 0').get().c;
+    res.locals.MAIL_DRAFTS_COUNT = db.prepare('SELECT COUNT(*) AS c FROM articles WHERE mail_draft = 1').get().c;
   }
   res.locals.SOCIAL_INSTAGRAM = getSetting('social_instagram_url', '');
   res.locals.SOCIAL_FACEBOOK = getSetting('social_facebook_url', '');
@@ -402,6 +404,55 @@ app.get('/admin', requireAdmin, (req, res) => {
   res.render('admin/dashboard', { articles, adminUsername: req.session.adminUsername });
 });
 
+// ---- Drafts that arrived by email ----
+const newsmailHelpers = { makeUniqueSlug, nextTopPosition };
+
+// A mail draft may wait for hours, so its date and homepage place are set when
+// it is actually published, not when the email arrived.
+function markMailDraftPublished(id) {
+  db.prepare(`
+    UPDATE articles SET published = 1, mail_draft = 0, position = ?, created_at = datetime('now'), updated_at = datetime('now')
+    WHERE id = ? AND mail_draft = 1
+  `).run(nextTopPosition(), id);
+}
+
+app.get('/admin/drafts', requireAdmin, (req, res) => {
+  const drafts = db.prepare(`
+    SELECT a.*, c.name AS category_name
+    FROM articles a LEFT JOIN categories c ON a.category_id = c.id
+    WHERE a.mail_draft = 1 ORDER BY a.created_at DESC, a.id ASC
+  `).all();
+  const published = req.query.published
+    ? db.prepare('SELECT title, slug FROM articles WHERE id = ? AND published = 1').get(req.query.published)
+    : null;
+  res.render('admin/drafts', { drafts, published, configured: newsmail.isConfigured(), last: newsmail.lastCheck() });
+});
+
+app.post('/admin/drafts/check', requireAdmin, async (req, res, next) => {
+  try {
+    await newsmail.checkMail(newsmailHelpers);
+    res.redirect('/admin/drafts');
+  } catch (e) { next(e); }
+});
+
+app.post('/admin/drafts/:id/publish', requireAdmin, upload.single('image'), async (req, res, next) => {
+  try {
+    const draft = db.prepare('SELECT * FROM articles WHERE id = ? AND mail_draft = 1').get(req.params.id);
+    if (!draft) {
+      if (req.file) fs.unlink(req.file.path, () => {});
+      return res.redirect('/admin/drafts');
+    }
+    if (req.file) {
+      await watermarkImage(req.file.path);
+      await ensureShareableJpeg(req.file.path);
+      db.prepare('UPDATE articles SET image = ? WHERE id = ?').run(`/uploads/${req.file.filename}`, draft.id);
+      if (draft.image) fs.unlink(path.join(UPLOADS_DIR, path.basename(draft.image)), () => {});
+    }
+    markMailDraftPublished(draft.id);
+    res.redirect(`/admin/drafts?published=${draft.id}`);
+  } catch (e) { next(e); }
+});
+
 // ---- Article create/edit ----
 app.get('/admin/articles/new', requireAdmin, (req, res) => {
   const categories = db.prepare('SELECT * FROM categories ORDER BY sort_order, name').all();
@@ -484,6 +535,7 @@ app.post('/admin/articles/:id/edit', requireAdmin, articleUpload, async (req, re
     UPDATE articles SET title=?, slug=?, summary=?, content=?, image=?, category_id=?, published=?, pinned=?, youtube_video_id=?, updated_at=datetime('now')
     WHERE id=?
   `).run(title, slug, summary || '', content, image, category_id || null, published ? 1 : 0, pinned ? 1 : 0, youtubeVideoId, existing.id);
+  if (published && existing.mail_draft) markMailDraftPublished(existing.id);
 
   // Newly uploaded gallery images are appended after any existing ones.
   const galleryFiles = (req.files && req.files.gallery_images) || [];
@@ -531,7 +583,7 @@ app.post('/admin/articles/:id/delete', requireAdmin, (req, res) => {
     db.prepare('DELETE FROM article_images WHERE article_id = ?').run(existing.id);
     db.prepare('DELETE FROM articles WHERE id = ?').run(existing.id);
   }
-  res.redirect('/admin');
+  res.redirect(req.query.back === 'drafts' ? '/admin/drafts' : '/admin');
 });
 
 // ---- Categories management ----
@@ -842,4 +894,5 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`Vizhuthugal Media running on port ${PORT}`);
+  newsmail.startPolling(newsmailHelpers);
 });
