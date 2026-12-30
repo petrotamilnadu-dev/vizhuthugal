@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <%- include('../partials/head', { pageTitle: 'SEO' }) %>
+</head>
+<body class="admin-body">
+  <%- include('../partials/admin-nav', { active: 'seo' }) %>
+
+  <main class="container admin-main">
+    <h1>SEO &amp; Reach</h1>
+    <% if (saved) { %><div class="alert alert-success"><%= saved %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <p>வெளியிட்ட செய்திகள்: <strong><%= stats.total %></strong> &nbsp;|&nbsp; படம் இல்லாதவை: <strong><%= stats.noImage %></strong> &nbsp;|&nbsp; சுருக்கம் இல்லாதவை: <strong><%= stats.noSummary %></strong></p>
+    <p class="hint">Search Console &rarr; Sitemaps-ல் இந்த இரண்டையும் சேர்க்கவும்:
+      <a href="/sitemap.xml" target="_blank"><u><%= site %>/sitemap.xml</u></a>,
+      <a href="/news-sitemap.xml" target="_blank"><u><%= site %>/news-sitemap.xml</u></a></p>
+
+    <form method="post" action="/admin/seo" class="admin-form" style="max-width:600px">
+      <label>Google Search Console verification</label>
+      <input type="text" name="google" value="<%= values.google %>" placeholder='<meta name="google-site-verification" content="...">'>
+      <p class="hint">search.google.com/search-console &rarr; Add property &rarr; URL prefix &rarr; <%= site %> &rarr; HTML tag. அந்த tag-ஐ முழுசா paste பண்ணலாம். இங்கே சேமித்த பிறகு அங்கே Verify அழுத்தவும்.</p>
+
+      <label>Google Analytics ID</label>
+      <input type="text" name="ga4" value="<%= values.ga4 %>" placeholder="G-XXXXXXXXXX">
+      <p class="hint">Admin-ஆக login செய்திருக்கும்போது உங்கள் சொந்த visit கணக்கில் வராது.</p>
+
+      <label>WhatsApp Channel link</label>
+      <input type="text" name="whatsapp" value="<%= values.whatsapp %>" placeholder="https://whatsapp.com/channel/...">
+      <p class="hint">சேமித்தால் ஒவ்வொரு செய்தியின் கீழும் "Channel-ல் சேருங்கள்" button வரும்.</p>
+
+      <label>Bing verification (Optional)</label>
+      <input type="text" name="bing" value="<%= values.bing %>" placeholder='<meta name="msvalidate.01" content="...">'>
+
+      <button type="submit" class="btn btn-primary">சேமி</button>
+    </form>
+  </main>
+</body>
+</html>

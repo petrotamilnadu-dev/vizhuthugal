@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <%- include('partials/head', { pageTitle: 'தொடர்புக்கு', ogDescription: 'விழுதுகள் மீடியாவுக்கு செய்தி அனுப்ப, பிழை தெரிவிக்க, விளம்பரம் செய்ய தொடர்பு விவரங்கள்.' }) %>
+</head>
+<body>
+  <%- include('partials/header') %>
+  <main class="container article-page">
+    <article>
+      <h1>தொடர்புக்கு</h1>
+      <div class="article-content">
+        <p>செய்தி அனுப்ப, பிழை தெரிவிக்க அல்லது விளம்பரம் தொடர்பாக எங்களுக்கு எழுதுங்கள்.</p>
+        <p><strong>Email:</strong> <a href="mailto:vizhuthugalmedia@gmail.com"><u>vizhuthugalmedia@gmail.com</u></a></p>
+        <p>
+          <% if (SOCIAL_FACEBOOK) { %><a href="<%= SOCIAL_FACEBOOK %>" rel="noopener"><u>Facebook</u></a> &nbsp; <% } %>
+          <% if (SOCIAL_INSTAGRAM) { %><a href="<%= SOCIAL_INSTAGRAM %>" rel="noopener"><u>Instagram</u></a> &nbsp; <% } %>
+          <% if (SOCIAL_YOUTUBE) { %><a href="<%= SOCIAL_YOUTUBE %>" rel="noopener"><u>YouTube</u></a><% } %>
+        </p>
+      </div>
+    </article>
+  </main>
+  <%- include('partials/footer') %>
+</body>
+</html>

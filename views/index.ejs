@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ta">
 <head>
-  <%- include('partials/head') %>
+  <%- include('partials/head', { fullTitle: 'விழுதுகள் Media (Vizhuthugal Media) | புதுச்சேரி, தமிழ்நாடு தமிழ் செய்திகள்', ogDescription: 'புதுச்சேரி மற்றும் தமிழ்நாட்டின் இன்றைய செய்திகள், அரசியல், சினிமா, விளையாட்டு, தொழில்நுட்பம், தங்கம் விலை. ' + SITE_TAGLINE }) %>
 </head>
 <body>
   <%- include('partials/header') %>
@@ -26,7 +26,7 @@
     <% if (heroMain) { %>
       <section class="hero-grid">
         <a href="/news/<%= heroMain.slug %>" class="hero-main">
-          <% if (heroMain.image) { %><img src="<%= heroMain.image %>" alt="<%= heroMain.title %>"><% } %>
+          <% if (heroMain.image) { %><img src="<%= thumb(heroMain.image, 1200) %>" fetchpriority="high" alt="<%= heroMain.title %>"><% } %>
           <div class="hero-glow"></div>
           <div class="hero-main-content">
             <% if (heroMain.category_name) { %><span class="card-tag"><%= heroMain.category_name %></span><% } %>
@@ -39,7 +39,7 @@
           <% heroSide.forEach(function(a) { %>
             <a href="/news/<%= a.slug %>" class="hero-side-card">
               <div class="hero-side-img">
-                <% if (a.image) { %><img src="<%= a.image %>" alt="<%= a.title %>"><% } else { %><div class="card-img-placeholder"></div><% } %>
+                <% if (a.image) { %><img src="<%= thumb(a.image, 480) %>" alt="<%= a.title %>"><% } else { %><div class="card-img-placeholder"></div><% } %>
               </div>
               <div class="hero-side-text">
                 <% if (a.category_name) { %><span class="card-tag card-tag-light"><%= a.category_name %></span><% } %>

@@ -20,6 +20,8 @@
       <label>சுருக்கம் (Summary)</label>
       <textarea name="summary" rows="2"><%= article && article.summary ? article.summary : '' %></textarea>
 
+      <p class="hint">Google தேடலில் தலைப்பின் கீழே இது வரும். ஊர் பெயர், முக்கிய விஷயம் சேர்த்து 1-2 வரி (120-160 எழுத்து) எழுதவும்.</p>
+
       <label>பிரிவு</label>
       <select name="category_id">
         <option value="">-- தேர்வு செய்யவும் --</option>
@@ -30,7 +32,8 @@
 
       <label>படம் <% if (article && article.image) { %>(தற்போதைய படம் கீழே)<% } %></label>
       <input type="file" name="image" accept="image/*">
-      <p class="hint">படம் அளவு 8MB-க்கு குறைவாக இருக்க வேண்டும். Phone camera photo பெரியதா இருந்தா, WhatsApp-ல் ஒருதடவை அனுப்பி அதை பயன்படுத்தினா size குறையும்.</p>
+      <p class="hint">Google Discover-ல் வர படம் குறைந்தது 1200px அகலம் (1280 × 720 நல்லது) இருக்க வேண்டும்.</p>
+      <p class="hint">படம் அளவு 8MB-க்கு குறைவாக இருக்க வேண்டும். Phone camera photo பெரியதா இருந்தா, WhatsApp-ல் ஒருதடவை அனுப்பி அதை பயன்படுத்தினா size குறையும் (HD-ஆக அனுப்பவும்).</p>
       <% if (article && article.image) { %>
         <img src="<%= article.image %>" alt="current" class="current-image-preview">
       <% } %>

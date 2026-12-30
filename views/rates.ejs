@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ta">
 <head>
-  <%- include('partials/head', { pageTitle: 'தங்கம் வெள்ளி விலை' }) %>
+  <%- include('partials/head', { pageTitle: 'புதுச்சேரி தங்கம் விலை, வெள்ளி விலை' + (updated ? ' (' + updated + ')' : ''), ogDescription: 'புதுச்சேரியில் தங்கம், வெள்ளி விலை' + (updated ? ' (' + updated + ')' : '') + (gold ? ': தங்கம் 1 கிராம் ₹' + gold + ', 1 பவுன் ₹' + goldPavun : '') + (silver ? ', வெள்ளி 1 கிராம் ₹' + silver : '') + '. முந்தைய நாட்களின் விலை ஒப்பீடும் உண்டு.' }) %>
 </head>
 <body>
   <%- include('partials/header') %>

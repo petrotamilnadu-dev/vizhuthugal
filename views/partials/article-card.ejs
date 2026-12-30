@@ -1,7 +1,7 @@
 <a href="/news/<%= a.slug %>" class="article-card">
   <div class="card-img">
     <% if (a.image) { %>
-      <img src="<%= a.image %>" alt="<%= a.title %>" loading="lazy">
+      <img src="<%= thumb(a.image, 480) %>" alt="<%= a.title %>" loading="lazy">
     <% } else { %>
       <div class="card-img-placeholder"></div>
     <% } %>
@@ -10,6 +10,6 @@
   <div class="card-body">
     <h3><%= a.title %></h3>
     <% if (a.summary) { %><p><%= a.summary %></p><% } %>
-    <time><%= new Date(a.created_at).toLocaleDateString('ta-IN', { year: 'numeric', month: 'short', day: 'numeric' }) %></time>
+    <time><%= formatDate(a.created_at, 'short') %></time>
   </div>
 </a>

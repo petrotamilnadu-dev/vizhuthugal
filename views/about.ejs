@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <%- include('partials/head', { pageTitle: 'எங்களைப் பற்றி', ogDescription: 'விழுதுகள் மீடியா (Vizhuthugal Media) தமிழ் செய்தித் தளம் பற்றி.' }) %>
+</head>
+<body>
+  <%- include('partials/header') %>
+  <main class="container article-page">
+    <article>
+      <h1>எங்களைப் பற்றி</h1>
+      <div class="article-content">
+        <p><strong>விழுதுகள் மீடியா (<%= SITE_NAME_EN %>)</strong> ஒரு தமிழ் செய்தித் தளம். <%= SITE_TAGLINE %></p>
+        <p>புதுச்சேரி, தமிழ்நாடு செய்திகளுடன் அரசியல், சினிமா, விளையாட்டு, தொழில்நுட்பச் செய்திகளையும், புதுச்சேரியின் தங்கம், வெள்ளி விலையையும் வெளியிடுகிறோம்.</p>
+        <p><strong>பிழை இருந்தால்:</strong> ஒரு செய்தியில் தவறு இருப்பதாகத் தெரிந்தால், அந்தச் செய்தியின் link-உடன் <a href="mailto:vizhuthugalmedia@gmail.com"><u>vizhuthugalmedia@gmail.com</u></a> முகவரிக்கு எழுதுங்கள்.</p>
+        <p>
+          <% if (SOCIAL_FACEBOOK) { %><a href="<%= SOCIAL_FACEBOOK %>" rel="noopener"><u>Facebook</u></a> &nbsp; <% } %>
+          <% if (SOCIAL_INSTAGRAM) { %><a href="<%= SOCIAL_INSTAGRAM %>" rel="noopener"><u>Instagram</u></a> &nbsp; <% } %>
+          <% if (SOCIAL_YOUTUBE) { %><a href="<%= SOCIAL_YOUTUBE %>" rel="noopener"><u>YouTube</u></a><% } %>
+        </p>
+      </div>
+    </article>
+  </main>
+  <%- include('partials/footer') %>
+</body>
+</html>

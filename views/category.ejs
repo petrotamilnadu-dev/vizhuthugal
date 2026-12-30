@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ta">
 <head>
-  <%- include('partials/head', { pageTitle: category.name }) %>
+  <%- include('partials/head', { pageTitle: (category.slug === 'news' ? 'தமிழ் செய்திகள்' : category.name + ' செய்திகள்') + (page > 1 ? ' (பக்கம் ' + page + ')' : ''), ogDescription: (category.slug === 'news' ? 'இன்றைய தமிழ் செய்திகள்' : 'இன்றைய ' + category.name + ' செய்திகள்') + ' மற்றும் சமீபத்திய தகவல்கள், ' + SITE_NAME_EN + ' தளத்தில்.' }) %>
 </head>
 <body>
   <%- include('partials/header') %>
@@ -18,6 +18,13 @@
           <%- include('partials/article-card', { a }) %>
         <% }); %>
       </div>
+      <% if (pages > 1) { %>
+        <nav class="pager">
+          <% if (page > 1) { %><a href="/category/<%= category.slug %><%= page > 2 ? '?page=' + (page - 1) : '' %>" class="btn btn-secondary">&larr; புதியவை</a><% } %>
+          <span>பக்கம் <%= page %> / <%= pages %></span>
+          <% if (page < pages) { %><a href="/category/<%= category.slug %>?page=<%= page + 1 %>" class="btn btn-secondary">பழையவை &rarr;</a><% } %>
+        </nav>
+      <% } %>
     <% } %>
   </main>
 

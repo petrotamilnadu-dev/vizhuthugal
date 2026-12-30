@@ -1,6 +1,13 @@
 <footer class="site-footer">
   <div class="container footer-inner">
-    <img src="/static/images/logo-en.png" alt="<%= SITE_NAME_EN %>" class="footer-logo">
+    <img src="/static/images/logo-en-small.webp" width="64" height="64" loading="lazy" alt="<%= SITE_NAME_EN %>" class="footer-logo">
+    <nav class="footer-links">
+      <% categories.forEach(function(c) { %><a href="/category/<%= c.slug %>"><%= c.name %></a><% }); %>
+      <a href="/rates">தங்கம் விலை</a>
+      <a href="/about">எங்களைப் பற்றி</a>
+      <a href="/contact">தொடர்புக்கு</a>
+      <a href="/feed.xml">RSS</a>
+    </nav>
     <p class="footer-contact">Contact us: <a href="mailto:vizhuthugalmedia@gmail.com">vizhuthugalmedia@gmail.com</a></p>
     <p class="footer-copy">&copy; <%= new Date().getFullYear() %> <%= SITE_NAME_EN %>. All rights reserved. <a href="/privacy">Privacy Policy</a></p>
     <% if (isAdmin) { %>

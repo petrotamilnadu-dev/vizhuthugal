@@ -11,6 +11,7 @@ const { getLatestVideos: getInstagramVideos } = require('./instagram');
 const { getLatestVideos: getYoutubeVideos, getVideoInfo, getLiveVideo, extractVideoId: extractYoutubeId } = require('./youtube');
 const newsmail = require('./newsmail');
 const facebook = require('./facebook');
+const seo = require('./seo');
 const { watermarkImage, ensureShareableJpeg, shareableImagePath } = require('./watermark');
 
 const app = express();
@@ -23,10 +24,14 @@ const SITE_TAGLINE = process.env.SITE_TAGLINE || 'மக்கள் பேச�
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+app.use(seo.redirectOldHost);
+app.locals.thumb = seo.thumb;
+app.locals.formatDate = seo.formatDate;
+
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use('/static', express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
+app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '1d' }));
 
 app.use(session({
   secret: process.env.SESSION_SECRET || 'vizhuthugal-media-secret-change-me',
@@ -64,6 +69,8 @@ app.use((req, res, next) => {
   res.locals.IS_ADMIN_PATH = req.path.startsWith('/admin');
   next();
 });
+
+app.use(seo.locals);
 
 // ---------- Image upload config ----------
 const storage = multer.diskStorage({
@@ -130,7 +137,8 @@ app.locals.toParagraphs = toParagraphs;
 // any gallery images evenly through the gaps between them — so an article
 // with several uploaded images shows them woven through the text instead
 // of all bunched at the top.
-function renderContentWithImages(text, images) {
+function renderContentWithImages(text, images, title) {
+  const alt = String(title || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const paragraphs = (text || '')
     .split(/\n{2,}/)
     .map(p => p.trim())
@@ -146,12 +154,12 @@ function renderContentWithImages(text, images) {
   paragraphs.forEach((p, i) => {
     html += `<p>${p.replace(/\n/g, '<br>')}</p>\n`;
     if ((i + 1) % gap === 0 && imgIdx < images.length) {
-      html += `<img src="${images[imgIdx].image}" alt="" class="article-inline-image" loading="lazy">\n`;
+      html += `<img src="${seo.thumb(images[imgIdx].image, 1200)}" alt="${alt}" class="article-inline-image" loading="lazy">\n`;
       imgIdx++;
     }
   });
   while (imgIdx < images.length) {
-    html += `<img src="${images[imgIdx].image}" alt="" class="article-inline-image" loading="lazy">\n`;
+    html += `<img src="${seo.thumb(images[imgIdx].image, 1200)}" alt="${alt}" class="article-inline-image" loading="lazy">\n`;
     imgIdx++;
   }
   return html;
@@ -173,6 +181,8 @@ function getBanner(slot) {
 // =====================================================
 // PUBLIC ROUTES
 // =====================================================
+
+seo.registerRoutes(app);
 
 app.get('/', async (req, res) => {
   const top = db.prepare(`
@@ -216,21 +226,30 @@ app.get('/', async (req, res) => {
     }
   }
 
-  res.render('index', { heroMain, heroSide, rest, igVideos, banners, liveVideo, featuredVideo });
+  res.render('index', { jsonLd: seo.homeLd(res.locals), heroMain, heroSide, rest, igVideos, banners, liveVideo, featuredVideo });
 });
 
 app.get('/category/:slug', (req, res) => {
   const category = db.prepare('SELECT * FROM categories WHERE slug = ?').get(req.params.slug);
-  if (!category) return res.status(404).render('404');
+  if (!category) {
+    const moved = seo.movedCategory(req.params.slug);
+    return moved ? res.redirect(301, moved) : res.status(404).render('404');
+  }
+
+  const total = db.prepare('SELECT COUNT(*) AS c FROM articles WHERE published = 1 AND category_id = ?').get(category.id).c;
+  const pages = Math.max(1, Math.ceil(total / seo.PAGE_SIZE));
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  if (!Number.isInteger(page) || page < 1 || page > pages) return res.status(404).render('404');
 
   const articles = db.prepare(`
     SELECT a.*, c.name AS category_name, c.slug AS category_slug
     FROM articles a LEFT JOIN categories c ON a.category_id = c.id
     WHERE a.published = 1 AND a.category_id = ?
-    ORDER BY a.created_at DESC
-  `).all(category.id);
+    ORDER BY a.created_at DESC, a.id DESC LIMIT ? OFFSET ?
+  `).all(category.id, seo.PAGE_SIZE, (page - 1) * seo.PAGE_SIZE);
 
-  res.render('category', { category, articles });
+  if (page > 1) res.locals.CANONICAL_URL += `?page=${page}`;
+  res.render('category', { category, articles, page, pages, jsonLd: seo.categoryLd(category) });
 });
 
 app.get('/videos', async (req, res) => {
@@ -297,7 +316,10 @@ app.get('/news/:slug', async (req, res) => {
     WHERE a.slug = ? AND a.published = 1
   `).get(req.params.slug);
 
-  if (!article) return res.status(404).render('404');
+  if (!article) {
+    const moved = seo.movedArticle(req.params.slug);
+    return moved ? res.redirect(301, moved) : res.status(404).render('404');
+  }
 
   db.prepare('UPDATE articles SET views = views + 1 WHERE id = ?').run(article.id);
 
@@ -322,12 +344,13 @@ app.get('/news/:slug', async (req, res) => {
     }
   }
 
-  const ogDescription = (article.summary && article.summary.trim())
-    || (article.content || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const ogDescription = seo.describe(article);
   // AVIF/WebP featured images get swapped for an auto-generated JPEG twin
   // here — WhatsApp/Facebook's link-preview crawlers don't reliably read
   // those formats, which is why shares sometimes had no thumbnail at all.
-  const ogImagePath = article.image ? await shareableImagePath(article.image, UPLOADS_DIR) : null;
+  // A 1200px JPEG keeps previews small enough for WhatsApp. GIFs keep the old path.
+  let ogImagePath = article.image ? seo.thumb(article.image, 'share') : null;
+  if (ogImagePath && ogImagePath === article.image) ogImagePath = await shareableImagePath(article.image, UPLOADS_DIR);
   const ogImage = ogImagePath ? (res.locals.SITE_URL + ogImagePath) : undefined;
 
   res.render('article', {
@@ -341,7 +364,8 @@ app.get('/news/:slug', async (req, res) => {
     ogTitle: article.title,
     ogDescription,
     ogImage,
-    ogType: 'article'
+    ogType: 'article',
+    jsonLd: seo.articleLd(article, res.locals)
   });
 });
 
@@ -601,6 +625,7 @@ app.post('/admin/articles/:id/edit', requireAdmin, articleUpload, async (req, re
     UPDATE articles SET title=?, slug=?, summary=?, content=?, image=?, category_id=?, published=?, pinned=?, youtube_video_id=?, updated_at=datetime('now')
     WHERE id=?
   `).run(title, slug, summary || '', content, image, category_id || null, published ? 1 : 0, pinned ? 1 : 0, youtubeVideoId, existing.id);
+  if (slug !== existing.slug && existing.published) seo.rememberSlug(existing.slug, slug, existing.id);
   if (published && existing.mail_draft) markMailDraftPublished(existing.id);
 
   // Newly uploaded gallery images are appended after any existing ones.
@@ -751,6 +776,41 @@ app.post('/admin/social', requireAdmin, (req, res) => {
   }
 
   res.render('admin/social', { ...socialSettingsView(), saved: 'சேமிக்கப்பட்டது' });
+});
+
+// ---- SEO & reach settings ----
+function renderSeo(req, res, extra = {}) {
+  const count = where => db.prepare(`SELECT COUNT(*) AS c FROM articles WHERE published = 1 ${where}`).get().c;
+  res.render('admin/seo', {
+    site: seo.SITE,
+    values: {
+      google: getSetting('seo_google_verify', ''), bing: getSetting('seo_bing_verify', ''),
+      ga4: getSetting('seo_ga4_id', ''), whatsapp: getSetting('social_whatsapp_channel', '')
+    },
+    stats: { total: count(''), noImage: count("AND (image IS NULL OR image = '')"), noSummary: count("AND (summary IS NULL OR TRIM(summary) = '')") },
+    saved: null, error: null, ...extra
+  });
+}
+
+app.get('/admin/seo', requireAdmin, (req, res) => renderSeo(req, res));
+
+app.post('/admin/seo', requireAdmin, (req, res) => {
+  // The whole <meta ...> tag can be pasted; only its code is kept.
+  const code = v => { const t = String(v || '').trim(); const m = t.match(/content=["']([^"']+)["']/i); return m ? m[1] : t; };
+  const values = {
+    google: code(req.body.google), bing: code(req.body.bing),
+    ga4: String(req.body.ga4 || '').trim().toUpperCase(), whatsapp: String(req.body.whatsapp || '').trim()
+  };
+  let error = null;
+  if (!/^[\w-]*$/.test(values.google) || !/^[\w-]*$/.test(values.bing)) error = 'Verification code சரியாக இல்லை';
+  else if (values.ga4 && !/^G-[A-Z0-9]+$/.test(values.ga4)) error = 'Analytics ID "G-" என்று தொடங்க வேண்டும்';
+  else if (values.whatsapp && !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[\w-]+/.test(values.whatsapp)) error = 'WhatsApp Channel link https://whatsapp.com/channel/... என்று இருக்க வேண்டும்';
+  if (error) return renderSeo(req, res, { error, values });
+  setSetting('seo_google_verify', values.google);
+  setSetting('seo_bing_verify', values.bing);
+  setSetting('seo_ga4_id', values.ga4);
+  setSetting('social_whatsapp_channel', values.whatsapp);
+  renderSeo(req, res, { saved: 'சேமிக்கப்பட்டது' });
 });
 
 // ---- Homepage order (manual placement) ----

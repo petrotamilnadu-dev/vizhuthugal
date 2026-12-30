@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><%= typeof pageTitle !== 'undefined' && pageTitle ? pageTitle + ' - ' : '' %><%= SITE_NAME %></title>
-<link rel="icon" href="/static/images/logo-ta.png">
+<title><%= typeof fullTitle !== 'undefined' && fullTitle ? fullTitle : ((typeof pageTitle !== 'undefined' && pageTitle ? pageTitle + ' - ' : '') + SITE_NAME) %></title>
+<link rel="icon" type="image/png" sizes="192x192" href="/static/images/icon-192.png">
 
 <!-- Add to Home Screen / PWA support — admin pages get their own manifest
      (start_url: /admin) so a shortcut added from any /admin/* page opens
@@ -18,9 +18,25 @@
   var _ogTitle = typeof ogTitle !== 'undefined' && ogTitle ? ogTitle : ((typeof pageTitle !== 'undefined' && pageTitle ? pageTitle + ' - ' : '') + SITE_NAME_EN);
   var _ogDesc = typeof ogDescription !== 'undefined' && ogDescription ? ogDescription : SITE_TAGLINE;
   var _ogImage = typeof ogImage !== 'undefined' && ogImage ? ogImage : (SITE_URL + '/static/images/logo-ta.png');
-  var _ogUrl = typeof ogUrl !== 'undefined' && ogUrl ? ogUrl : CURRENT_URL;
+  var _ogUrl = typeof ogUrl !== 'undefined' && ogUrl ? ogUrl : CANONICAL_URL;
   var _ogType = typeof ogType !== 'undefined' && ogType ? ogType : 'website';
 %>
+<% if (IS_ADMIN_PATH || (typeof noindex !== 'undefined' && noindex)) { %>
+<meta name="robots" content="noindex, follow">
+<% } else { %>
+<meta name="description" content="<%= _ogDesc %>">
+<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="<%= CANONICAL_URL %>">
+<link rel="alternate" type="application/rss+xml" title="<%= SITE_NAME_EN %>" href="/feed.xml">
+<% } %>
+<% if (GOOGLE_VERIFY) { %><meta name="google-site-verification" content="<%= GOOGLE_VERIFY %>"><% } %>
+<% if (BING_VERIFY) { %><meta name="msvalidate.01" content="<%= BING_VERIFY %>"><% } %>
+<% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
+<% if (GA4_ID && !IS_ADMIN_PATH && !isAdmin) { %>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<%= GA4_ID %>"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<%= GA4_ID %>');</script>
+<% } %>
+<meta property="og:locale" content="ta_IN">
 <meta property="og:type" content="<%= _ogType %>">
 <meta property="og:site_name" content="<%= SITE_NAME_EN %>">
 <meta property="og:title" content="<%= _ogTitle %>">
@@ -33,5 +49,6 @@
 <meta name="twitter:image" content="<%= _ogImage %>">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/style.css?v=seo1">

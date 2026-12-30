@@ -568,3 +568,11 @@ img { max-width: 100%; display: block; }
 .fb-problem { font-size: .8rem; color: var(--danger); margin-top: 6px; max-width: 320px; line-height: 1.5; }
 .fb-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .fb-row .btn-secondary { margin-left: 0; }
+
+/* ===== SEO additions ===== */
+.article-byline { font-weight: 600; color: var(--ink); }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 0 0 18px; font-size: .88rem; }
+.footer-links a { color: rgba(255,255,255,.85); }
+.pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 28px 0; font-size: .9rem; }
+.pager .btn-secondary { margin-left: 0; }
+.whatsapp-join { display: block; background: #e6f4ea; color: #14532d; border: 1px solid #bfe3cb; border-radius: 12px; padding: 14px 18px; margin: 8px 0 22px; font-weight: 600; text-align: center; }
